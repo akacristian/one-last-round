@@ -68,13 +68,68 @@
       return;
     }
     const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), mi = Math.floor((ms % 36e5) / 6e4);
-    const unit = (n, w) => `<b>${n}</b> ${w}${n === 1 ? "" : "s"}`;
+    const prev = tick.prev || {};
+    const unit = (k, n, w) => `<b class="${prev[k] !== undefined && prev[k] !== n ? "roll" : ""}">${n}</b> ${w}${n === 1 ? "" : "s"}`;
     el.innerHTML = d > 0
-      ? `${unit(d, "day")}, ${unit(h, "hour")} &amp; ${unit(mi, "minute")} until the last round`
-      : `${unit(h, "hour")} &amp; ${unit(mi, "minute")} until the last round`;
+      ? `${unit("d", d, "day")}, ${unit("h", h, "hour")} &amp; ${unit("m", mi, "minute")} until the last round`
+      : `${unit("h", h, "hour")} &amp; ${unit("m", mi, "minute")} until the last round`;
+    tick.prev = { d, h, m: mi };
   }
   tick();
   setInterval(tick, 15000);
+
+  /* ---------- Scroll reveals ---------- */
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    const mark = (els, step = 0, base = 0) =>
+      els.forEach((e, i) => { e.dataset.reveal = ""; e.style.setProperty("--d", base + i * step + "s"); });
+    mark($$(".section"));
+    mark($$(".section-title"), 0, 0.15);
+    mark($$(".ill"), 0, 0.5);
+    mark($$(".detail"), 0.12, 0.6);
+    mark($$(".menu-col h3"), 0.15, 0.6);
+    $$(".menu-list").forEach((ul) => mark([...ul.children], 0.09, 0.75));
+    mark($$(".menu-note, .reply-intro"), 0, 1.1);
+    mark($$(".rsvp > *"), 0.08, 0.9);
+    mark($$(".foot-love"), 0, 0.2);
+    document.documentElement.classList.add("motion");
+    // Watch whole cards (a clipped title can't be detected on its own); when a card
+    // comes into view, everything inside it reveals with its own stagger delay.
+    const reveal = (block) => [block, ...block.querySelectorAll("[data-reveal]")].forEach((e) => e.classList.add("in"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        reveal(en.target);
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
+    $$(".section, .foot").forEach((e) => io.observe(e));
+    // Jumping straight to a section from the nav shouldn't leave it waiting
+    addEventListener("hashchange", () => {
+      const t = document.querySelector(location.hash);
+      if (t) reveal(t);
+    });
+  }
+
+  function bubbles(container) {
+    if (reduceMotion) return;
+    container.querySelector(".bubbles")?.remove();
+    const box = document.createElement("div");
+    box.className = "bubbles";
+    box.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 22; i++) {
+      const b = document.createElement("span");
+      b.className = "bubble";
+      const size = 4 + Math.random() * 12;
+      b.style.cssText =
+        `left:${8 + Math.random() * 84}%;width:${size}px;height:${size}px;` +
+        `--t:${2.4 + Math.random() * 2}s;--delay:${Math.random() * 1.4}s;` +
+        `--drift:${(Math.random() - 0.5) * 60}px;--h:${260 + Math.random() * 260}px`;
+      box.append(b);
+    }
+    container.prepend(box);
+    setTimeout(() => box.remove(), 5200);
+  }
 
   /* ---------- Sticky nav hairline ---------- */
   const nav = $(".topnav");
@@ -158,7 +213,10 @@
     form.hidden = true;
     $("[data-done]").hidden = false;
     $("[data-reply-intro]").textContent = yes ? "Your reply is in." : "Your reply is saved.";
-    if (animate) $("[data-done]").focus({ preventScroll: true });
+    if (animate) {
+      $("[data-done]").focus({ preventScroll: true });
+      if (yes) bubbles($("[data-done]"));
+    }
   }
 
   $("[data-change]").addEventListener("click", () => {
