@@ -1,0 +1,253 @@
+/* Passenger manifest — the hosts' RSVP tracker */
+(function () {
+  const cfg = window.INVITE;
+  const api = window.FarewellAPI;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const KEY_STORE = "farewell-tracker-key";
+
+  let key = "";
+  try { key = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
+  let data = { guests: [], rsvps: [] };
+  let filter = "all";
+  let query = "";
+
+  $("[data-hosts]").textContent = cfg.subtitle;
+  if (api.demo) $("[data-demo]").hidden = false;
+  if (cfg.sheetUrl) { const a = $("[data-sheet]"); a.href = cfg.sheetUrl; a.hidden = false; }
+
+  const base = (cfg.siteUrl || new URL("./", location.href).href).replace(/index\.html$/, "");
+  const linkFor = (g) => base + "?g=" + encodeURIComponent(g.code) + "&n=" + encodeURIComponent(g.name);
+  $("[data-shared-link]").textContent = base;
+
+  /* ---------- helpers ---------- */
+  function toast(msg) {
+    const t = $("[data-toast]");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => (t.hidden = true), 2400);
+  }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    toast(msg || "Copied");
+  }
+  function ago(iso) {
+    if (!iso) return "";
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " h ago";
+    const d = Math.floor(s / 86400);
+    return d === 1 ? "yesterday" : d + " days ago";
+  }
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const ICON = {
+    copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  };
+
+  /* ---------- merge guests + RSVPs into one manifest ---------- */
+  function manifest() {
+    const byCode = new Map();
+    const byName = new Map();
+    data.rsvps.forEach((r) => {
+      if (r.code) byCode.set(String(r.code).toUpperCase(), r);
+      else byName.set(String(r.name).trim().toLowerCase(), r);
+    });
+    const used = new Set();
+    const rows = data.guests.map((g) => {
+      let r = byCode.get(String(g.code).toUpperCase());
+      if (!r) {
+        const n = String(g.name).trim().toLowerCase();
+        if (byName.has(n)) { r = byName.get(n); used.add(n); }
+      }
+      return { guest: g, rsvp: r || null, name: g.name };
+    });
+    byName.forEach((r, n) => { if (!used.has(n)) rows.push({ guest: null, rsvp: r, name: r.name }); });
+    rows.forEach((x) => (x.status = !x.rsvp ? "wait" : x.rsvp.attending === "yes" ? "yes" : "no"));
+    const order = { yes: 0, wait: 1, no: 2 };
+    rows.sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
+    return rows;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const rows = manifest();
+    const count = { all: rows.length, yes: 0, no: 0, wait: 0 };
+    rows.forEach((r) => count[r.status]++);
+    $('[data-sum="yes"]').textContent = count.yes;
+    $('[data-sum="invited"]').textContent = rows.length;
+    $('[data-sum="no"]').textContent = count.no;
+    $('[data-sum="wait"]').textContent = count.wait;
+    Object.entries(count).forEach(([k, v]) => ($(`[data-count="${k}"]`).textContent = v));
+
+    const list = $("[data-manifest]");
+    list.innerHTML = "";
+    const shown = rows.filter((r) => (filter === "all" || r.status === filter) && (!query || r.name.toLowerCase().includes(query)));
+    shown.forEach((r) => list.append(renderRow(r)));
+
+    const empty = $("[data-empty]");
+    empty.hidden = shown.length > 0;
+    if (!rows.length) empty.textContent = "No guests yet. Add your guests on the right to get their personal links.";
+    else if (!shown.length) empty.textContent = query ? `No one matching "${query}".` : "Nobody in this group yet.";
+
+    const diet = $("[data-diet]");
+    diet.innerHTML = "";
+    const notes = rows.filter((r) => r.status === "yes" && r.rsvp.dietary);
+    if (!notes.length) diet.append(el("li", "hint", "No dietary needs so far."));
+    notes.forEach((r) => {
+      const li = el("li");
+      li.append(el("b", null, r.name), document.createTextNode(r.rsvp.dietary));
+      diet.append(li);
+    });
+  }
+
+  function renderRow(r) {
+    const li = el("li", "row");
+    const name = el("div");
+    name.append(el("span", "row-name", r.name));
+    const meta = r.guest ? r.guest.code + (r.rsvp ? " · replied " + ago(r.rsvp.updatedAt) : " · not opened yet") : "via shared link · " + ago(r.rsvp.updatedAt);
+    name.append(el("span", "row-meta", meta));
+    li.append(name);
+
+    li.append(el("span", "pill " + r.status, { yes: "Coming", no: "Not coming", wait: "Awaiting" }[r.status]));
+
+
+    li.append(el("span", "row-diet", r.rsvp && r.rsvp.dietary ? r.rsvp.dietary : ""));
+
+    const actions = el("div", "row-actions");
+    if (r.guest) {
+      const link = linkFor(r.guest);
+      const c = el("button", "mini"); c.type = "button"; c.innerHTML = ICON.copy + "Link";
+      c.setAttribute("aria-label", "Copy invite link for " + r.name);
+      c.onclick = () => copy(link, "Link for " + r.name + " copied");
+      const w = el("a", "mini"); w.innerHTML = ICON.send + "WhatsApp";
+      w.href = "https://wa.me/?text=" + encodeURIComponent(
+        `Hey ${r.name.split(/\s|&/)[0]}! You're invited to One Last Round, our leaving party on ${new Intl.DateTimeFormat('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:cfg.timezone}).format(new Date(cfg.start))}. All the details and RSVP here: ${link}`
+      );
+      w.target = "_blank"; w.rel = "noopener";
+      w.setAttribute("aria-label", "Send invite to " + r.name + " on WhatsApp");
+      const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash;
+      d.setAttribute("aria-label", "Remove " + r.name + " from the guest list");
+      d.title = "Remove from guest list";
+      d.onclick = () => removeGuest(r.guest);
+      actions.append(c, w, d);
+    }
+    li.append(actions);
+    return li;
+  }
+
+  function renderLoading() {
+    const list = $("[data-manifest]");
+    list.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const li = el("li", "row");
+      li.append(el("div", "skeleton"));
+      list.append(li);
+    }
+  }
+
+  /* ---------- data ---------- */
+  async function load() {
+    renderLoading();
+    try {
+      const res = await api.list(key);
+      data = { guests: res.guests || [], rsvps: res.rsvps || [] };
+      $("[data-gate]").hidden = true;
+      $("[data-app]").hidden = false;
+      $("[data-lock]").hidden = api.demo;
+      render();
+    } catch (err) {
+      if (/key/i.test(err.message)) return showGate("That key didn't work. Check ADMIN_KEY in your Apps Script.");
+      $("[data-manifest]").innerHTML = "";
+      const empty = $("[data-empty]");
+      empty.hidden = false;
+      empty.textContent = "Couldn't load the guest list: " + err.message + " Try Refresh.";
+    }
+  }
+
+  async function removeGuest(g) {
+    if (!confirm(`Remove ${g.name} from the guest list? Their link will stop showing their name. Any RSVP they sent stays in the sheet.`)) return;
+    try {
+      await api.removeGuest(key, g.code);
+      data.guests = data.guests.filter((x) => x.code !== g.code);
+      render();
+      toast(g.name + " removed");
+    } catch (err) { toast("Couldn't remove: " + err.message); }
+  }
+
+  /* ---------- gate ---------- */
+  function showGate(msg) {
+    $("[data-app]").hidden = true;
+    $("[data-gate]").hidden = false;
+    const e = $("[data-gate-error]");
+    e.hidden = !msg;
+    e.textContent = msg || "";
+    $("#key").focus();
+  }
+  $("[data-gate-form]").addEventListener("submit", (e) => {
+    e.preventDefault();
+    key = $("#key").value.trim();
+    try { localStorage.setItem(KEY_STORE, key); } catch (err) {}
+    $("[data-app]").hidden = false;
+    load();
+  });
+  $("[data-lock]").addEventListener("click", () => {
+    try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+    key = "";
+    $("#key").value = "";
+    showGate();
+  });
+
+  /* ---------- controls ---------- */
+  $$("[data-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      filter = b.dataset.filter;
+      $$("[data-filter]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      render();
+    })
+  );
+  $("[data-search]").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+  $("[data-refresh]").addEventListener("click", () => load().then(() => toast("Guest list updated")));
+
+  $("[data-add-form]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const names = $("#names").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    const err = $("[data-add-error]");
+    err.hidden = true;
+    if (!names.length) { err.textContent = "Type at least one name."; err.hidden = false; return; }
+    const btn = $("[data-add-btn]");
+    btn.disabled = true;
+    btn.textContent = "Adding…";
+    try {
+      const res = await api.addGuests(key, names.map((name) => ({ name, party: 1 })));
+      data.guests.push(...(res.added || []));
+      $("#names").value = "";
+      render();
+      toast(`${res.added.length} guest${res.added.length === 1 ? "" : "s"} added`);
+    } catch (ex) {
+      err.textContent = "Couldn't add guests: " + ex.message;
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Add guests";
+    }
+  });
+
+  $("[data-copy-all]").addEventListener("click", () => {
+    if (!data.guests.length) return toast("Add some guests first");
+    const lines = data.guests.map((g) => `${g.name}: ${linkFor(g)}`).join("\n");
+    copy(lines, `${data.guests.length} links copied`);
+  });
+  $("[data-copy-shared]").addEventListener("click", () => copy(base, "Shared link copied"));
+
+  /* ---------- boot ---------- */
+  if (api.demo || key) { $("[data-app]").hidden = false; load(); }
+  else showGate();
+})();

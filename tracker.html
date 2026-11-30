@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guest list · One Last Round</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1c1a18">
+  <link rel="icon" href="assets/flag.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tracker.css">
+</head>
+<body class="tracker">
+  <div class="demo-ribbon" data-demo hidden>Demo mode: sample guests stored in this browser. Connect Google Sheets to see real replies.</div>
+
+  <header class="t-bar">
+    <div class="t-bar-inner">
+      <div>
+        <h1>Guest List</h1>
+        <p class="t-sub" data-hosts></p>
+      </div>
+      <nav class="t-nav">
+        <a class="t-navlink" href="./" target="_blank" rel="noopener">View invite</a>
+        <a class="t-navlink" data-sheet hidden target="_blank" rel="noopener">Open Google Sheet</a>
+        <button class="t-navlink" type="button" data-refresh>Refresh</button>
+        <button class="t-navlink" type="button" data-lock hidden>Lock</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Key gate -->
+  <main class="gate" data-gate hidden>
+    <form class="gate-card" data-gate-form>
+      <h2>Hosts only</h2>
+      <p>Enter the tracker key you set in the Apps Script (<code>ADMIN_KEY</code>). It's remembered on this device.</p>
+      <label for="key">Tracker key</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <p class="field-error" data-gate-error hidden></p>
+      <button class="btn" type="submit">Open guest list</button>
+    </form>
+  </main>
+
+  <main class="t-main" data-app hidden>
+    <section class="t-summary" aria-label="Summary">
+      <div class="sum"><span class="sum-n" data-sum="yes">0</span><span class="sum-l">Coming</span></div>
+      <div class="sum"><span class="sum-n" data-sum="invited">0</span><span class="sum-l">Invited</span></div>
+      <div class="sum"><span class="sum-n" data-sum="no">0</span><span class="sum-l">Can't make it</span></div>
+      <div class="sum"><span class="sum-n" data-sum="wait">0</span><span class="sum-l">Awaiting reply</span></div>
+    </section>
+
+    <div class="t-layout">
+      <section class="t-list" aria-labelledby="list-title">
+        <div class="t-list-head">
+          <h2 id="list-title">Guests</h2>
+          <div class="t-tools">
+            <div class="tabs" role="tablist" aria-label="Filter guests">
+              <button role="tab" aria-selected="true" data-filter="all">All <span data-count="all"></span></button>
+              <button role="tab" aria-selected="false" data-filter="yes">Coming <span data-count="yes"></span></button>
+              <button role="tab" aria-selected="false" data-filter="no">Not coming <span data-count="no"></span></button>
+              <button role="tab" aria-selected="false" data-filter="wait">Awaiting <span data-count="wait"></span></button>
+            </div>
+            <input class="search" type="search" placeholder="Search names" aria-label="Search names" data-search>
+          </div>
+        </div>
+        <ul class="manifest" data-manifest aria-live="polite"></ul>
+        <p class="empty" data-empty hidden></p>
+      </section>
+
+      <aside class="t-side">
+        <form class="panel" data-add-form>
+          <h2>Add guests</h2>
+          <p class="hint">One name per line. Each gets a personal link.</p>
+          <label class="sr-only" for="names">Names</label>
+          <textarea id="names" rows="5" placeholder="Sam Wilson&#10;Tom &amp; Ellie&#10;Priya Natarajan" required></textarea>
+          <p class="field-error" data-add-error hidden></p>
+          <button class="btn" type="submit" data-add-btn>Add guests</button>
+        </form>
+
+        <div class="panel">
+          <h2>Share links</h2>
+          <p class="hint">Copy every personal link at once, ready to paste into a group chat or your notes.</p>
+          <button class="btn btn-ghost" type="button" data-copy-all>Copy all links</button>
+          <p class="hint">Shared link for anyone else (they type their name):</p>
+          <div class="sharelink"><code data-shared-link></code><button type="button" class="mini" data-copy-shared>Copy</button></div>
+        </div>
+
+        <div class="panel">
+          <h2>Dietary notes</h2>
+          <ul class="diet" data-diet></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="tracker.js"></script>
+</body>
+</html>

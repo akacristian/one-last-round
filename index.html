@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>One Last Round · Meghan &amp; Cristian</title>
+  <meta name="description" content="Meghan & Cristian's leaving party. One last round on us. Saturday 9 January, Cabana Bar Terrace, Sydney.">
+  <meta property="og:title" content="One Last Round · Meghan & Cristian's Leaving Party">
+  <meta property="og:description" content="Saturday 9 January, 4pm · Cabana Bar Terrace, Sydney. Kindly reply by 30 December.">
+  <meta property="og:image" content="assets/flag.png">
+  <meta name="theme-color" content="#fbf5ec">
+  <link rel="icon" href="assets/flag.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!--
+  DIRECTION: The hosts' own printed stationery, carried onto the web. Cream card stock, black ink.
+  WORLD: Signature script headings, Cormorant serif and italics, widely tracked small caps, their hand-drawn ink illustrations (flag, wine). Union Jack red and blue only in the flag.
+  FIRST VIEWPORT: The invitation card itself: "One Last Round", their names, the flag, then where and when.
+  SIGNATURE MOMENT: The script title writes itself in on load and the flag sways gently.
+  TYPE: Mrs Saint Delafield (script) and Cormorant Garamond (everything else), matching the Canva set.
+-->
+  <div class="demo-ribbon" data-demo hidden>Demo mode: replies are only saved in this browser until Google Sheets is connected</div>
+
+  <nav class="topnav" aria-label="Sections">
+    <a class="monogram" href="#top" aria-label="Back to top">M <span>&amp;</span> C</a>
+    <div class="topnav-links">
+      <a href="#details">Details</a>
+      <a href="#menu">Menu</a>
+      <a class="topnav-cta" href="#reply">Reply</a>
+    </div>
+  </nav>
+
+  <header class="card hero" id="top">
+    <p class="greeting" data-greeting hidden></p>
+    <h1 class="script hero-title" data-title>One Last Round</h1>
+    <p class="hero-sub" data-subtitle>Meghan &amp; Cristian's<br>Leaving Party</p>
+    <img class="flag" src="assets/flag.png" width="432" height="266" alt="Hand-drawn Union Jack flag">
+    <div class="hero-facts">
+      <p class="venue-line" data-venue-name></p>
+      <p class="italic" data-venue-address></p>
+      <p class="italic" data-date-line></p>
+      <p class="italic" data-time-line></p>
+      <p class="italic" data-rsvp-line></p>
+    </div>
+    <p class="hero-message" data-message></p>
+    <a class="btn" href="#reply">Kindly reply</a>
+  </header>
+
+  <section class="countdown-band" aria-label="Countdown">
+    <p class="countdown" data-countdown aria-live="off"></p>
+  </section>
+
+  <section class="card section" id="details" aria-labelledby="details-title">
+    <h2 class="script section-title" id="details-title">The Details</h2>
+    <dl class="details">
+      <div class="detail">
+        <dt class="caps">When</dt>
+        <dd>
+          <span data-long-date></span><br>
+          <em data-from-time></em>
+          <span class="detail-actions">
+            <a class="text-link" data-gcal target="_blank" rel="noopener">Google Calendar</a>
+            <button class="text-link" type="button" data-ics>Apple / Outlook</button>
+          </span>
+        </dd>
+      </div>
+      <div class="detail">
+        <dt class="caps">Where</dt>
+        <dd>
+          <span data-venue-name></span><br>
+          <em data-venue-address></em>
+          <span class="detail-note" data-getting-there></span>
+          <span class="detail-actions">
+            <a class="text-link" data-maps target="_blank" rel="noopener">Open in Google Maps</a>
+          </span>
+        </dd>
+      </div>
+      <div class="detail" data-dress-wrap hidden>
+        <dt class="caps">Dress</dt>
+        <dd data-dress></dd>
+      </div>
+      <div class="detail">
+        <dt class="caps">Kindly reply by</dt>
+        <dd><span data-rsvp-by></span><br><a class="text-link" href="#reply">Reply below</a></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card section" id="menu" aria-labelledby="menu-title">
+    <h2 class="script section-title" id="menu-title">Menu</h2>
+    <img class="ill ill-wine" src="assets/wine.png" width="161" height="270" alt="Hand-drawn sparkling wine bottle with two glasses and roses">
+    <div class="menu-cols">
+      <div class="menu-col">
+        <h3 class="caps">Drinks</h3>
+        <ul class="menu-list" data-drinks></ul>
+      </div>
+      <div class="menu-col">
+        <h3 class="caps">Snacks</h3>
+        <ul class="menu-list" data-snacks></ul>
+      </div>
+    </div>
+    <p class="menu-note italic">The first round (and the next few) are on us.</p>
+  </section>
+
+  <section class="card section reply" id="reply" aria-labelledby="reply-title">
+    <h2 class="script section-title" id="reply-title">Kindly Reply</h2>
+    <p class="reply-intro italic" data-reply-intro></p>
+
+    <form class="rsvp" id="rsvp-form" novalidate>
+      <div class="field">
+        <label class="caps" for="name">Your name</label>
+        <input id="name" name="name" autocomplete="name" required placeholder="First and last name">
+        <p class="field-error" data-error-for="name" hidden>Please add your name so we know who's coming.</p>
+      </div>
+
+      <fieldset class="field">
+        <legend class="caps">Will you join us?</legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="attending" value="yes" required>
+            <span class="choice-main">Joyfully accepts</span>
+            <span class="choice-sub">Save me a drink</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="attending" value="no">
+            <span class="choice-main">Regretfully declines</span>
+            <span class="choice-sub">I'll raise a glass from afar</span>
+          </label>
+        </div>
+        <p class="field-error" data-error-for="attending" hidden>Please choose one.</p>
+      </fieldset>
+
+      <div class="if-yes" data-if-yes hidden>
+        <div class="field">
+          <label class="caps" for="dietary">Dietary needs <span class="optional">(optional)</span></label>
+          <input id="dietary" name="dietary" placeholder="e.g. vegetarian, gluten free, nut allergy">
+        </div>
+      </div>
+
+      <p class="form-error" data-form-error role="alert" hidden></p>
+      <button class="btn" type="submit" data-submit>Send my reply</button>
+    </form>
+
+    <div class="done" data-done hidden tabindex="-1">
+      <p class="script done-title" data-done-title>Cheers!</p>
+      <p class="done-text" data-done-text></p>
+      <div class="done-actions" data-cal-actions>
+        <a class="btn" data-gcal target="_blank" rel="noopener">Google Calendar</a>
+        <button class="btn btn-outline" type="button" data-ics>Apple / Outlook</button>
+      </div>
+      <button class="text-link" type="button" data-change>Change my reply</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p class="caps foot-love" data-signoff>With love, Meghan and Cris</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
