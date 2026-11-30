@@ -133,12 +133,12 @@
       );
       w.target = "_blank"; w.rel = "noopener";
       w.setAttribute("aria-label", "Send invite to " + r.name + " on WhatsApp");
-      const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash;
-      d.setAttribute("aria-label", "Remove " + r.name + " from the guest list");
-      d.title = "Remove from guest list";
-      d.onclick = () => removeGuest(r.guest);
-      actions.append(c, w, d);
+      actions.append(c, w);
     }
+    const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash + "Delete";
+    d.setAttribute("aria-label", "Delete " + r.name + " and their reply");
+    d.onclick = () => removePerson(r, d);
+    actions.append(d);
     li.append(actions);
     return li;
   }
@@ -172,14 +172,32 @@
     }
   }
 
-  async function removeGuest(g) {
-    if (!confirm(`Remove ${g.name} from the guest list? Their link will stop showing their name. Any RSVP they sent stays in the sheet.`)) return;
+  async function removePerson(r, btn) {
+    const what = r.rsvp ? "and their reply " : "";
+    const extra = r.guest ? " Their personal link will stop working." : "";
+    if (!confirm(`Delete ${r.name} ${what}from the guest list and the Google Sheet?${extra} This can't be undone.`)) return;
+    const code = r.guest ? r.guest.code : "";
+    const name = r.name;
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
     try {
-      await api.removeGuest(key, g.code);
-      data.guests = data.guests.filter((x) => x.code !== g.code);
+      await api.remove(key, code ? { code } : { name });
+      const n = name.trim().toLowerCase();
+      if (code) {
+        data.guests = data.guests.filter((x) => x.code !== code);
+        data.rsvps = data.rsvps.filter((x) => String(x.code).toUpperCase() !== code);
+      } else {
+        data.rsvps = data.rsvps.filter((x) => x.code || String(x.name).trim().toLowerCase() !== n);
+      }
       render();
-      toast(g.name + " removed");
-    } catch (err) { toast("Couldn't remove: " + err.message); }
+      toast(name + " deleted");
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = ICON.trash + "Delete";
+      toast(/unknown action/i.test(err.message)
+        ? "Delete needs the updated Apps Script. See README, step 2."
+        : "Couldn't delete: " + err.message);
+    }
   }
 
   /* ---------- gate ---------- */

@@ -6,7 +6,8 @@
 (function () {
   const cfg = window.INVITE || {};
   const url = (cfg.scriptUrl || "").trim();
-  const DEMO = !url;
+  // Add ?demo to any page address to try things with sample data, without touching the real sheet
+  const DEMO = !url || new URLSearchParams(location.search).has("demo");
 
   /* ---------- live backend ---------- */
   async function get(params) {
@@ -114,10 +115,16 @@
       save(db);
       return { ok: true, added };
     },
-    async removeGuest(code) {
+    async remove({ code, name }) {
       await wait(200);
       const db = load();
-      db.guests = db.guests.filter((x) => x.code !== code);
+      const n = (name || "").trim().toLowerCase();
+      if (code) {
+        db.guests = db.guests.filter((x) => x.code !== code);
+        db.rsvps = db.rsvps.filter((x) => x.code !== code);
+      } else {
+        db.rsvps = db.rsvps.filter((x) => x.code || x.name.trim().toLowerCase() !== n);
+      }
       save(db);
       return { ok: true };
     },
@@ -130,7 +137,8 @@
     submitRsvp: (data) => (DEMO ? demo.rsvp(data) : post({ action: "rsvp", ...data })),
     list: (key) => (DEMO ? demo.list() : get({ action: "list", key })),
     addGuests: (key, guests) => (DEMO ? demo.addGuests(guests) : post({ action: "addGuests", key, guests })),
-    removeGuest: (key, code) => (DEMO ? demo.removeGuest(code) : post({ action: "removeGuest", key, code })),
+    // Deletes a guest and their reply. Pass { code } for invited guests, { name } for shared-link replies.
+    remove: (key, who) => (DEMO ? demo.remove(who) : post({ action: "remove", key, code: who.code || "", name: who.name || "" })),
     resetDemo: () => demo.reset(),
   };
 })();

@@ -41,7 +41,8 @@ function doPost(e) {
     try {
       if (body.action === 'rsvp') return rsvp_(body);
       if (body.action === 'addGuests') { auth_(body.key); return addGuests_(body.guests || []); }
-      if (body.action === 'removeGuest') { auth_(body.key); return removeGuest_(String(body.code || '')); }
+      if (body.action === 'removeGuest') { auth_(body.key); return remove_(String(body.code || ''), ''); }
+      if (body.action === 'remove') { auth_(body.key); return remove_(String(body.code || ''), String(body.name || '')); }
       throw new Error('Unknown action');
     } finally {
       lock.releaseLock();
@@ -110,13 +111,31 @@ function addGuests_(list) {
   return { ok: true, added };
 }
 
-function removeGuest_(code) {
-  const sh = sheet_(GUESTS, GUEST_HEADERS);
-  const data = sh.getDataRange().getValues();
+/**
+ * Deletes a person completely: their row in Guests (by code) and their reply in RSVPs
+ * (by code, or by name for people who replied through the shared link).
+ */
+function remove_(code, name) {
+  code = code.trim().toUpperCase();
+  name = name.trim().toLowerCase();
+  if (!code && !name) throw new Error('Nothing to remove');
+  let removed = 0;
+
+  const guests = sheet_(GUESTS, GUEST_HEADERS);
+  let data = guests.getDataRange().getValues();
   for (let i = data.length - 1; i >= 1; i--) {
-    if (String(data[i][0]).toUpperCase() === code.toUpperCase()) sh.deleteRow(i + 1);
+    if (code && String(data[i][0]).toUpperCase() === code) { guests.deleteRow(i + 1); removed++; }
   }
-  return { ok: true };
+
+  const rsvps = sheet_(RSVPS, RSVP_HEADERS);
+  data = rsvps.getDataRange().getValues();
+  for (let i = data.length - 1; i >= 1; i--) {
+    const rowCode = String(data[i][1]).toUpperCase();
+    const rowName = String(data[i][2]).trim().toLowerCase();
+    const match = code ? rowCode === code : !rowCode && rowName === name;
+    if (match) { rsvps.deleteRow(i + 1); removed++; }
+  }
+  return { ok: true, removed };
 }
 
 /* ---------------- helpers ---------------- */

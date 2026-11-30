@@ -35,5 +35,5 @@ window.INVITE = {
   // Optional: the public address of your invite (e.g. https://yourname.github.io/farewell/)
   siteUrl: "https://akacristian.github.io/one-last-round/",
   // Optional: link to your Google Sheet, shown as a shortcut on the tracker page
-  sheetUrl: "",
+  sheetUrl: "https://docs.google.com/spreadsheets/d/1k5igwSl0nh4HcSjud6SBsjFXceg_TzHZmUncdvMRo50/edit",
 };
