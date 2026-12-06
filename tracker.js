@@ -19,6 +19,12 @@
   const base = (cfg.siteUrl || new URL("./", location.href).href).replace(/index\.html$/, "");
   const linkFor = (g) => base + "?g=" + encodeURIComponent(g.code) + "&n=" + encodeURIComponent(g.name);
   $("[data-shared-link]").textContent = base;
+  // The personal message sent with each link (edit the wording in config.js → inviteMessage)
+  const firstName = (name) => String(name || "").trim().split(/\s+|&/)[0] || "there";
+  const messageFor = (g) =>
+    (cfg.inviteMessage || "Hi {name}! You're invited to our leaving party. All the details and RSVP here: {link}")
+      .replace(/\{name\}/g, firstName(g.name))
+      .replace(/\{link\}/g, linkFor(g));
 
   /* ---------- helpers ---------- */
   function toast(msg) {
@@ -123,14 +129,13 @@
 
     const actions = el("div", "row-actions");
     if (r.guest) {
-      const link = linkFor(r.guest);
-      const c = el("button", "mini"); c.type = "button"; c.innerHTML = ICON.copy + "Link";
-      c.setAttribute("aria-label", "Copy invite link for " + r.name);
-      c.onclick = () => copy(link, "Link for " + r.name + " copied");
+      const msg = messageFor(r.guest);
+      const c = el("button", "mini"); c.type = "button"; c.innerHTML = ICON.copy + "Message";
+      c.title = "Copy the invite message with " + r.name + "'s personal link";
+      c.setAttribute("aria-label", "Copy invite message and link for " + r.name);
+      c.onclick = () => copy(msg, "Message for " + r.name + " copied");
       const w = el("a", "mini"); w.innerHTML = ICON.send + "WhatsApp";
-      w.href = "https://wa.me/?text=" + encodeURIComponent(
-        `Hey ${r.name.split(/\s|&/)[0]}! You're invited to One Last Round, our leaving party on ${new Intl.DateTimeFormat('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:cfg.timezone}).format(new Date(cfg.start))}. All the details and RSVP here: ${link}`
-      );
+      w.href = "https://wa.me/?text=" + encodeURIComponent(msg);
       w.target = "_blank"; w.rel = "noopener";
       w.setAttribute("aria-label", "Send invite to " + r.name + " on WhatsApp");
       actions.append(c, w);

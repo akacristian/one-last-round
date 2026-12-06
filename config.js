@@ -28,6 +28,18 @@ window.INVITE = {
     snacks: ["Fries", "Calamari", "Fried Chicken"],
   },
 
+  // 💌 The message sent with each personal link (WhatsApp button and "Copy message" on the Guest List).
+  // {name} becomes the guest's first name and {link} their personal invite link.
+  inviteMessage:
+    "Hi {name}! 💛\n\n" +
+    "As you know, we're leaving Australia soon, and before we go we'd love to have you with us one last time, together with all our closest friends.\n\n" +
+    "🥂 One Last Round\n" +
+    "Saturday 9th January, from 4pm\n" +
+    "Cabana Bar Terrace, Martin Place\n\n" +
+    "Here's your invitation. Please let us know if you can make it by 30th December:\n" +
+    "{link}\n\n" +
+    "Love,\nMeghan & Cris",
+
   // 🔌 Paste your Google Apps Script web-app URL here (see README.md).
   // While this is empty the site runs in DEMO MODE: RSVPs are only saved in your own browser.
   scriptUrl: "https://script.google.com/macros/s/AKfycbz8tRdokUmu5qBtrF0ftu-rai2zJZDBSs5pef6DJL7LXFMLZ8lDmcd0OvJKuV820SDx/exec",
