@@ -45,7 +45,7 @@ window.INVITE = {
   scriptUrl: "https://script.google.com/macros/s/AKfycbz8tRdokUmu5qBtrF0ftu-rai2zJZDBSs5pef6DJL7LXFMLZ8lDmcd0OvJKuV820SDx/exec",
 
   // Optional: the public address of your invite (e.g. https://yourname.github.io/farewell/)
-  siteUrl: "https://akacristian.github.io/one-last-round/",
+  siteUrl: "https://onelastround.online/",
   // Optional: link to your Google Sheet, shown as a shortcut on the tracker page
   sheetUrl: "https://docs.google.com/spreadsheets/d/1k5igwSl0nh4HcSjud6SBsjFXceg_TzHZmUncdvMRo50/edit",
 };
