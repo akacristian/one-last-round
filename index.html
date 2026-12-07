@@ -30,6 +30,9 @@
   <nav class="topnav" aria-label="Sections">
     <a class="monogram" href="#top" aria-label="Back to top">M <span>&amp;</span> C</a>
     <div class="topnav-links">
+      <button class="music" type="button" data-music aria-pressed="false" aria-label="Play music" hidden>
+        <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
       <a href="#details">Details</a>
       <a href="#menu">Menu</a>
       <a class="topnav-cta" href="#reply">Reply</a>
@@ -162,8 +165,10 @@
     <p class="caps foot-love" data-signoff>With love, Meghan and Cris</p>
   </footer>
 
+  <audio data-audio src="assets/music.mp3" loop preload="auto"></audio>
   <script src="config.js"></script>
   <script src="api.js"></script>
   <script src="app.js"></script>
+  <script src="music.js"></script>
 </body>
 </html>
