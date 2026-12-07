@@ -57,6 +57,7 @@
     send: '<svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
     insta: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   };
 
@@ -165,7 +166,17 @@
         copy(msg, "Message copied. Paste it in your Instagram chat with " + firstName(r.name), 6000);
         if (!r.guest.sentAt && !r.rsvp) setSent(r.guest, true, true);
       });
-      if (r.rsvp) actions.append(c, w, ig); else actions.append(t, c, w, ig);
+      // For guests who reply to you directly: record their answer for them
+      const yes = el("button", "mini confirm"); yes.type = "button"; yes.innerHTML = ICON.check + "Confirm";
+      yes.title = "They told you they're coming: mark " + r.name + " as coming";
+      yes.setAttribute("aria-label", "Mark " + r.name + " as coming");
+      yes.onclick = () => setReply(r, "yes", yes);
+      const no = el("button", "mini"); no.type = "button"; no.innerHTML = ICON.x + "Can't come";
+      no.title = "They told you they can't make it: mark " + r.name + " as not coming";
+      no.setAttribute("aria-label", "Mark " + r.name + " as not coming");
+      no.onclick = () => setReply(r, "no", no);
+      const answer = r.status === "wait" ? [yes, no] : r.status === "yes" ? [no] : [yes];
+      if (r.rsvp) actions.append(...answer, c, w, ig); else actions.append(...answer, t, c, w, ig);
     }
     const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash + "Delete";
     d.setAttribute("aria-label", "Delete " + r.name + " and their reply");
@@ -194,6 +205,28 @@
       toast((/unknown action/i.test(err.message)
         ? "Couldn't mark " + g.name + " as sent: the Apps Script needs updating"
         : "Couldn't mark " + g.name + " as sent: " + err.message), 6000);
+    }
+  }
+
+  // Saves a reply on a guest's behalf (same as if they had answered on their invite page)
+  async function setReply(r, attending, btn) {
+    const g = r.guest;
+    const prev = r.rsvp;
+    const entry = {
+      code: g.code, name: g.name, attending,
+      partySize: attending === "yes" ? (prev && Number(prev.partySize)) || 1 : 0,
+      dietary: attending === "yes" && prev ? prev.dietary || "" : "",
+    };
+    btn.disabled = true;
+    try {
+      await api.submitRsvp(entry);
+      data.rsvps = data.rsvps.filter((x) => String(x.code).toUpperCase() !== String(g.code).toUpperCase());
+      data.rsvps.push({ ...entry, updatedAt: new Date().toISOString() });
+      render();
+      toast(g.name + (attending === "yes" ? " confirmed as coming" : " marked as not coming"));
+    } catch (err) {
+      btn.disabled = false;
+      toast("Couldn't save " + g.name + "'s reply: " + err.message, 6000);
     }
   }
 
