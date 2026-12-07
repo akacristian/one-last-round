@@ -27,12 +27,12 @@
       .replace(/\{link\}/g, linkFor(g));
 
   /* ---------- helpers ---------- */
-  function toast(msg) {
+  function toast(msg, ms) {
     const t = $("[data-toast]");
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => (t.hidden = true), 2400);
+    toast._t = setTimeout(() => (t.hidden = true), ms || 2400);
   }
   async function copy(text, msg) {
     try { await navigator.clipboard.writeText(text); }
@@ -138,12 +138,16 @@
       const c = el("button", "mini"); c.type = "button"; c.innerHTML = ICON.copy + "Message";
       c.title = "Copy the invite message with " + r.name + "'s personal link";
       c.setAttribute("aria-label", "Copy invite message and link for " + r.name);
-      c.onclick = () => { copy(msg, "Message for " + r.name + " copied"); if (!r.guest.sentAt) setSent(r.guest, true, true); };
+      c.onclick = () => {
+        const first = !r.guest.sentAt && !r.rsvp;
+        copy(msg, first ? "Message copied and " + r.name + " marked as sent" : "Message for " + r.name + " copied");
+        if (first) setSent(r.guest, true, true);
+      };
       const w = el("a", "mini"); w.innerHTML = ICON.send + "WhatsApp";
       w.href = "https://wa.me/?text=" + encodeURIComponent(msg);
       w.target = "_blank"; w.rel = "noopener";
       w.setAttribute("aria-label", "Send invite to " + r.name + " on WhatsApp");
-      w.addEventListener("click", () => { if (!r.guest.sentAt) setSent(r.guest, true, true); });
+      w.addEventListener("click", () => { if (!r.guest.sentAt && !r.rsvp) setSent(r.guest, true, true); });
       const sent = !!r.guest.sentAt;
       const t = el("button", "mini" + (sent ? " sent" : "")); t.type = "button";
       t.innerHTML = ICON.check + (sent ? "Sent" : "Mark sent");
@@ -177,9 +181,9 @@
     } catch (err) {
       g.sentAt = before;
       render();
-      toast(/unknown action/i.test(err.message)
-        ? "Couldn't save: update the Apps Script (see README)"
-        : "Couldn't save: " + err.message);
+      toast((/unknown action/i.test(err.message)
+        ? "Couldn't mark " + g.name + " as sent: the Apps Script needs updating"
+        : "Couldn't mark " + g.name + " as sent: " + err.message), 6000);
     }
   }
 
