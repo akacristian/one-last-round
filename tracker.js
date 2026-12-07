@@ -34,13 +34,13 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(() => (t.hidden = true), ms || 2400);
   }
-  async function copy(text, msg) {
+  async function copy(text, msg, ms) {
     try { await navigator.clipboard.writeText(text); }
     catch (e) {
       const ta = document.createElement("textarea");
       ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
     }
-    toast(msg || "Copied");
+    toast(msg || "Copied", ms);
   }
   function ago(iso) {
     if (!iso) return "";
@@ -56,6 +56,7 @@
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+    insta: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   };
 
@@ -155,7 +156,16 @@
       t.title = sent ? "Invite sent. Click to mark as not sent" : "Mark the invite as sent";
       t.setAttribute("aria-label", (sent ? "Invite sent to " : "Mark invite sent to ") + r.name);
       t.onclick = () => setSent(r.guest, !r.guest.sentAt);
-      if (r.rsvp) actions.append(c, w); else actions.append(t, c, w);
+      // Instagram can't pre-fill a message, so copy it and open Instagram's new-message screen to paste it
+      const ig = el("a", "mini"); ig.innerHTML = ICON.insta + "Instagram";
+      ig.href = "https://www.instagram.com/direct/new/";
+      ig.target = "_blank"; ig.rel = "noopener";
+      ig.setAttribute("aria-label", "Copy invite for " + r.name + " and open Instagram");
+      ig.addEventListener("click", () => {
+        copy(msg, "Message copied. Paste it in your Instagram chat with " + firstName(r.name), 6000);
+        if (!r.guest.sentAt && !r.rsvp) setSent(r.guest, true, true);
+      });
+      if (r.rsvp) actions.append(c, w, ig); else actions.append(t, c, w, ig);
     }
     const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash + "Delete";
     d.setAttribute("aria-label", "Delete " + r.name + " and their reply");
