@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="tracker.css">
+  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="tracker.css?v=2">
 </head>
 <body class="tracker">
   <div class="demo-ribbon" data-demo hidden>Demo mode: sample guests stored in this browser. Connect Google Sheets to see real replies.</div>
@@ -61,6 +61,7 @@
               <button role="tab" aria-selected="false" data-filter="yes">Coming <span data-count="yes"></span></button>
               <button role="tab" aria-selected="false" data-filter="no">Not coming <span data-count="no"></span></button>
               <button role="tab" aria-selected="false" data-filter="wait">Awaiting <span data-count="wait"></span></button>
+              <button role="tab" aria-selected="false" data-filter="unsent">Not sent <span data-count="unsent"></span></button>
             </div>
             <input class="search" type="search" placeholder="Search names" aria-label="Search names" data-search>
           </div>
@@ -97,8 +98,8 @@
 
   <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="tracker.js"></script>
+  <script src="config.js?v=2"></script>
+  <script src="api.js?v=2"></script>
+  <script src="tracker.js?v=2"></script>
 </body>
 </html>

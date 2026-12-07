@@ -55,6 +55,7 @@
   const ICON = {
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   };
 
@@ -85,8 +86,8 @@
   /* ---------- render ---------- */
   function render() {
     const rows = manifest();
-    const count = { all: rows.length, yes: 0, no: 0, wait: 0 };
-    rows.forEach((r) => count[r.status]++);
+    const count = { all: rows.length, yes: 0, no: 0, wait: 0, unsent: 0 };
+    rows.forEach((r) => { count[r.status]++; if (isUnsent(r)) count.unsent++; });
     $('[data-sum="yes"]').textContent = count.yes;
     $('[data-sum="invited"]').textContent = rows.length;
     $('[data-sum="no"]').textContent = count.no;
@@ -95,7 +96,7 @@
 
     const list = $("[data-manifest]");
     list.innerHTML = "";
-    const shown = rows.filter((r) => (filter === "all" || r.status === filter) && (!query || r.name.toLowerCase().includes(query)));
+    const shown = rows.filter((r) => (filter === "all" || r.status === filter || (filter === "unsent" && isUnsent(r))) && (!query || r.name.toLowerCase().includes(query)));
     shown.forEach((r) => list.append(renderRow(r)));
 
     const empty = $("[data-empty]");
@@ -118,11 +119,15 @@
     const li = el("li", "row");
     const name = el("div");
     name.append(el("span", "row-name", r.name));
-    const meta = r.guest ? r.guest.code + (r.rsvp ? " · replied " + ago(r.rsvp.updatedAt) : " · not opened yet") : "via shared link · " + ago(r.rsvp.updatedAt);
+    const meta = !r.guest ? "via shared link · " + ago(r.rsvp.updatedAt)
+      : r.rsvp ? "replied " + ago(r.rsvp.updatedAt)
+      : r.guest.sentAt ? "invite sent " + ago(r.guest.sentAt)
+      : "invite not sent yet";
     name.append(el("span", "row-meta", meta));
     li.append(name);
 
-    li.append(el("span", "pill " + r.status, { yes: "Coming", no: "Not coming", wait: "Awaiting" }[r.status]));
+    if (isUnsent(r) && r.status === "wait") li.append(el("span", "pill unsent", "Not sent"));
+    else li.append(el("span", "pill " + r.status, { yes: "Coming", no: "Not coming", wait: "Awaiting" }[r.status]));
 
 
     li.append(el("span", "row-diet", r.rsvp && r.rsvp.dietary ? r.rsvp.dietary : ""));
@@ -133,12 +138,20 @@
       const c = el("button", "mini"); c.type = "button"; c.innerHTML = ICON.copy + "Message";
       c.title = "Copy the invite message with " + r.name + "'s personal link";
       c.setAttribute("aria-label", "Copy invite message and link for " + r.name);
-      c.onclick = () => copy(msg, "Message for " + r.name + " copied");
+      c.onclick = () => { copy(msg, "Message for " + r.name + " copied"); if (!r.guest.sentAt) setSent(r.guest, true, true); };
       const w = el("a", "mini"); w.innerHTML = ICON.send + "WhatsApp";
       w.href = "https://wa.me/?text=" + encodeURIComponent(msg);
       w.target = "_blank"; w.rel = "noopener";
       w.setAttribute("aria-label", "Send invite to " + r.name + " on WhatsApp");
-      actions.append(c, w);
+      w.addEventListener("click", () => { if (!r.guest.sentAt) setSent(r.guest, true, true); });
+      const sent = !!r.guest.sentAt;
+      const t = el("button", "mini" + (sent ? " sent" : "")); t.type = "button";
+      t.innerHTML = ICON.check + (sent ? "Sent" : "Mark sent");
+      t.setAttribute("aria-pressed", String(sent));
+      t.title = sent ? "Invite sent. Click to mark as not sent" : "Mark the invite as sent";
+      t.setAttribute("aria-label", (sent ? "Invite sent to " : "Mark invite sent to ") + r.name);
+      t.onclick = () => setSent(r.guest, !r.guest.sentAt);
+      if (r.rsvp) actions.append(c, w); else actions.append(t, c, w);
     }
     const d = el("button", "mini danger"); d.type = "button"; d.innerHTML = ICON.trash + "Delete";
     d.setAttribute("aria-label", "Delete " + r.name + " and their reply");
@@ -146,6 +159,28 @@
     actions.append(d);
     li.append(actions);
     return li;
+  }
+
+  // Guests on your list whose invitation hasn't been sent yet
+  // (anyone who has replied obviously got it)
+  function isUnsent(r) { return !!r.guest && !r.guest.sentAt && !r.rsvp; }
+
+  // Marks a guest's invite as sent (or not). Updates the list straight away, then saves to the sheet.
+  async function setSent(g, sent, quiet) {
+    const before = g.sentAt || "";
+    g.sentAt = sent ? new Date().toISOString() : "";
+    render();
+    try {
+      const res = await api.markSent(key, g.code, sent);
+      if (res && "sentAt" in res) g.sentAt = res.sentAt;
+      if (!quiet) toast(sent ? g.name + " marked as sent" : g.name + " marked as not sent");
+    } catch (err) {
+      g.sentAt = before;
+      render();
+      toast(/unknown action/i.test(err.message)
+        ? "Couldn't save: update the Apps Script (see README)"
+        : "Couldn't save: " + err.message);
+    }
   }
 
   function renderLoading() {

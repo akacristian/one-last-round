@@ -5,7 +5,7 @@
  * Then: run `setup` once, and deploy as a Web app (see README.md).
  *
  * The sheet gets two tabs:
- *   Guests — code, name, party (max seats), addedAt
+ *   Guests — code, name, party (max seats), addedAt, sentAt (when you sent their invite)
  *   RSVPs  — updatedAt, code, name, attending, partySize, dietary, firstRepliedAt
  */
 
@@ -14,7 +14,7 @@ const ADMIN_KEY = 'change-me-to-something-secret';
 
 const GUESTS = 'Guests';
 const RSVPS = 'RSVPs';
-const GUEST_HEADERS = ['code', 'name', 'party', 'addedAt'];
+const GUEST_HEADERS = ['code', 'name', 'party', 'addedAt', 'sentAt'];
 const RSVP_HEADERS = ['updatedAt', 'code', 'name', 'attending', 'partySize', 'dietary', 'firstRepliedAt'];
 
 /** Run once from the editor to create the tabs. */
@@ -41,6 +41,7 @@ function doPost(e) {
     try {
       if (body.action === 'rsvp') return rsvp_(body);
       if (body.action === 'addGuests') { auth_(body.key); return addGuests_(body.guests || []); }
+      if (body.action === 'markSent') { auth_(body.key); return markSent_(String(body.code || ''), !!body.sent); }
       if (body.action === 'removeGuest') { auth_(body.key); return remove_(String(body.code || ''), ''); }
       if (body.action === 'remove') { auth_(body.key); return remove_(String(body.code || ''), String(body.name || '')); }
       throw new Error('Unknown action');
@@ -109,6 +110,27 @@ function addGuests_(list) {
     added.push(clean_(g));
   });
   return { ok: true, added };
+}
+
+/** Records (or clears) when a guest's invitation was sent. */
+function markSent_(code, sent) {
+  code = code.trim().toUpperCase();
+  if (!code) throw new Error('Missing guest code');
+  const sh = sheet_(GUESTS, GUEST_HEADERS);
+  const data = sh.getDataRange().getValues();
+  let col = data[0].indexOf('sentAt');
+  if (col < 0) { // sheets made before this column existed
+    col = data[0].length;
+    sh.getRange(1, col + 1).setValue('sentAt').setFontWeight('bold');
+  }
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).toUpperCase() === code) {
+      const when = sent ? new Date() : '';
+      sh.getRange(i + 1, col + 1).setValue(when);
+      return { ok: true, sentAt: when ? when.toISOString() : '' };
+    }
+  }
+  throw new Error('Guest not found');
 }
 
 /**

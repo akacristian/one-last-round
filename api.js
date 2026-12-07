@@ -128,6 +128,15 @@
       save(db);
       return { ok: true };
     },
+    async markSent(code, sent) {
+      await wait(150);
+      const db = load();
+      const g = db.guests.find((x) => x.code === code);
+      if (!g) throw new Error("Guest not found");
+      g.sentAt = sent ? new Date().toISOString() : "";
+      save(db);
+      return { ok: true, sentAt: g.sentAt };
+    },
     reset() { try { localStorage.removeItem(KEY); } catch (e) {} },
   };
 
@@ -139,6 +148,8 @@
     addGuests: (key, guests) => (DEMO ? demo.addGuests(guests) : post({ action: "addGuests", key, guests })),
     // Deletes a guest and their reply. Pass { code } for invited guests, { name } for shared-link replies.
     remove: (key, who) => (DEMO ? demo.remove(who) : post({ action: "remove", key, code: who.code || "", name: who.name || "" })),
+    // Records (sent = true) or clears (false) when a guest's invitation was sent
+    markSent: (key, code, sent) => (DEMO ? demo.markSent(code, sent) : post({ action: "markSent", key, code, sent })),
     resetDemo: () => demo.reset(),
   };
 })();
