@@ -351,3 +351,23 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .music[aria-pressed="true"] .music-bars i { height: 10px; }
 }
+
+/* "Tap to play our song" prompt, shown when the browser blocks sound until the guest interacts */
+.music-hint {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30;
+  translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 13px 22px 12px; border: 1px solid var(--ink); border-radius: 999px;
+  background: var(--ink); color: var(--card); cursor: pointer; white-space: nowrap;
+  font: 600 13px/1 var(--f-serif); letter-spacing: 0.22em; text-transform: uppercase;
+  box-shadow: 0 14px 30px -14px rgb(28 26 24 / 0.55);
+  animation: hint-in 0.7s 1.4s var(--ease-out) both;
+  transition: opacity 0.35s, translate 0.35s var(--ease-out);
+}
+.music-hint .music-bars i { animation: music-bar 0.9s ease-in-out infinite alternate; }
+.music-hint .music-bars i:nth-child(2) { animation-delay: -0.45s; animation-duration: 0.7s; }
+.music-hint .music-bars i:nth-child(3) { animation-delay: -0.2s; animation-duration: 1.1s; }
+.music-hint:hover { background: #000; }
+.music-hint:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.music-hint.leaving { opacity: 0; translate: -50% 16px; pointer-events: none; }
+@keyframes hint-in { from { opacity: 0; translate: -50% 24px; } }

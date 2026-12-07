@@ -15,6 +15,14 @@
   let wanted = !off; // should music be playing?
 
   btn.hidden = false;
+  const hint = document.querySelector("[data-music-hint]");
+  const hideHint = () => {
+    if (!hint || hint.hidden) return;
+    hint.classList.add("leaving");
+    setTimeout(() => (hint.hidden = true), 400);
+  };
+  const showHint = () => { if (hint && audio.paused && wanted) hint.hidden = false; };
+  audio.addEventListener("play", hideHint);
   const show = () => {
     const on = !audio.paused;
     btn.setAttribute("aria-pressed", String(on));
@@ -50,8 +58,17 @@
 
   if (wanted) {
     const p = play();
-    if (p && p.then) p.then(remove).catch(() => events.forEach((ev) => document.addEventListener(ev, firstGesture, true)));
+    if (p && p.then) p.then(remove).catch(() => {
+      events.forEach((ev) => document.addEventListener(ev, firstGesture, true));
+      showHint(); // sound is blocked until they interact, so tell them
+    });
   }
+  if (hint) hint.addEventListener("click", () => {
+    remove();
+    wanted = true;
+    if (audio.paused) play();
+    try { localStorage.setItem(KEY, "on"); } catch (e) {}
+  });
 
   btn.addEventListener("click", () => {
     remove();
