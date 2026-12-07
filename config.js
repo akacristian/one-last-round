@@ -9,7 +9,7 @@ window.INVITE = {
   message: "One last round on us, to say thank you to our closest friends.",
 
   // When: ISO format with Sydney's UTC offset (+11:00 in summer)
-  start: "2027-01-09T16:00:00+11:00",
+  start: "2027-01-09T18:00:00+11:00",
   end: "2027-01-09T21:00:00+11:00", // only used for calendar invites
   timezone: "Australia/Sydney",
 
@@ -31,10 +31,10 @@ window.INVITE = {
   // 💌 The message sent with each personal link (WhatsApp button and "Copy message" on the Guest List).
   // {name} becomes the guest's first name and {link} their personal invite link.
   inviteMessage:
-    "Hi {name}! 💛\n\n" +
+    "Hi {name}!\n\n" +
     "As you know, we're leaving Australia soon, and before we go we'd love to have you with us one last time, together with all our closest friends.\n\n" +
-    "🥂 One Last Round\n" +
-    "Saturday 9th January, from 4pm\n" +
+    "One Last Round\n" +
+    "Saturday 9th January, from 6pm\n" +
     "Cabana Bar Terrace, Martin Place\n\n" +
     "Here's your invitation. Please let us know if you can make it by 30th December:\n" +
     "{link}\n\n" +
