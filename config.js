@@ -10,7 +10,7 @@ window.INVITE = {
 
   // When: ISO format with Sydney's UTC offset (+11:00 in summer)
   start: "2027-01-09T18:00:00+11:00",
-  end: "2027-01-09T21:00:00+11:00", // only used for calendar invites
+  end: "2027-01-09T22:00:00+11:00", // only used for calendar invites
   timezone: "Australia/Sydney",
 
   venue: {

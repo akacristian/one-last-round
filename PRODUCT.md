@@ -16,4 +16,4 @@
 
 **Constraints:** Static files only, hostable free on GitHub Pages. No build step. Works without the backend in "demo mode" so it can be previewed locally.
 
-**Event:** Meghan & Cristian's leaving party, Saturday 9 January 2027, 6pm, Cabana Bar Terrace, 25 Martin Pl, Sydney. RSVP by 30 December. Year 2027 and end time (9pm, calendar only) are assumptions.
+**Event:** Meghan & Cristian's leaving party, Saturday 9 January 2027, 6pm, Cabana Bar Terrace, 25 Martin Pl, Sydney. RSVP by 30 December. Year 2027 and end time (10pm, calendar only) are assumptions.
